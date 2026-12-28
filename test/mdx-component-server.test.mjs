@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
@@ -27,7 +28,7 @@ test('editor entrypoint accepts only a configured toolbar route ID and health pr
 })
 
 test('configured MDX target exposes path-free state and blocks existing-source replacement after confirmation', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-target-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-target-')))
   const file = path.join(root, 'src/page.mdx')
   await mkdir(path.dirname(file), { recursive: true })
   const source = `import Card from '../components/Card.astro'\n\n<Card id="hero" title="Old" />\n`
@@ -63,7 +64,7 @@ test('configured MDX target exposes path-free state and blocks existing-source r
 })
 
 test('default replacement policy refuses MDX component commit without invoking injected writer', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-safe-mode-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-safe-mode-')))
   const file = path.join(root, 'page.mdx')
   const source = `import Card from '../components/Card.astro'\n\n<Card id="hero" title="Old" />\n`
   await writeFile(file, source)
@@ -85,7 +86,7 @@ test('default replacement policy refuses MDX component commit without invoking i
 })
 
 test('Astro internal gallery endpoint enforces preview session, exact replay, stale hash, and fail-closed replacement', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'astro-gallery-target-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-gallery-target-')))
   const file = path.join(root, 'src/Galerie.astro')
   const source = `---\ntype Image = { name: string; alt: string };\nconst imageNames: Image[] = [\n  { name: "a", alt: "A" },\n  { name: "b", alt: "B" },\n]\n---\n`
   await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, source)
@@ -125,7 +126,7 @@ test('Astro internal gallery endpoint enforces preview session, exact replay, st
 })
 
 test('default replacement policy refuses Astro gallery commit and preserves source bytes', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'astro-gallery-safe-mode-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-gallery-safe-mode-')))
   const file = path.join(root, 'Galerie.astro')
   const source = `---\nconst imageNames = [{ name: "a", alt: "A" }, { name: "b", alt: "B" }]\n---\n`
   await writeFile(file, source)
@@ -147,7 +148,7 @@ test('default replacement policy refuses Astro gallery commit and preserves sour
 
 test('Astro target configuration and source safety fail closed', async (t) => {
   assert.throws(() => createEditorServer({ astroGalleryTargets: Array.from({ length: 17 }, (_, i) => ({ id: `g${i}`, projectRoot: '/tmp', filePath: '/tmp/a.astro', variableName: 'images' })) }), /at most 16/)
-  const root = await mkdtemp(path.join(tmpdir(), 'astro-gallery-safe-')); t.after(() => rm(root, { recursive: true, force: true }))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-gallery-safe-'))); t.after(() => rm(root, { recursive: true, force: true }))
   const file = path.join(root, 'a.astro'), target = { id: 'gal', projectRoot: root, filePath: file, variableName: 'images' }
   assert.throws(() => createEditorServer({ astroGalleryTargets: [{ ...target, untrusted: true }] }), /Invalid trusted Astro/)
   await writeFile(file, '---\nconst images = [{ name: "a", alt: "A" }]\n---\n')
@@ -177,7 +178,7 @@ test('Astro target configuration and source safety fail closed', async (t) => {
 })
 
 test('stale MDX source and unsupported syntax never reach the writer', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-stale-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-stale-')))
   const file = path.join(root, 'page.mdx')
   const source = `import Card from '../components/Card.astro'\n\n<Card id="hero" title="Old" />\n`
   await writeFile(file, source)
@@ -200,7 +201,7 @@ test('stale MDX source and unsupported syntax never reach the writer', async (t)
 })
 
 test('unsupported configured MDX remains read-only and does not disclose its path', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-unsupported-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-unsupported-')))
   const file = path.join(root, 'page.mdx')
   await writeFile(file, `import Card from '../components/Card.astro'\n\n<Card id="hero" title={dynamic} />\n`)
   t.after(() => rm(root, { recursive: true, force: true }))
@@ -222,7 +223,7 @@ test('unsupported configured MDX remains read-only and does not disclose its pat
 })
 
 test('invalid UTF-8 source is rejected without normalization or writes', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-invalid-utf8-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-invalid-utf8-')))
   const file = path.join(root, 'page.mdx')
   const bytes = Buffer.from([0x69, 0x6d, 0x70, 0xff, 0x72, 0x74])
   await writeFile(file, bytes)
@@ -240,7 +241,7 @@ test('invalid UTF-8 source is rejected without normalization or writes', async (
 })
 
 test('MDX target config refuses symlinks and duplicate target ids', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'mdx-path-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'mdx-path-')))
   const file = path.join(root, 'page.mdx')
   const link = path.join(root, 'link.mdx')
   await writeFile(file, `import Card from '../components/Card.astro'\n\n<Card id="hero" title="Old" />\n`)

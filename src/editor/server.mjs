@@ -267,7 +267,6 @@ export function createEditorServer({
   markdownDraftTargets = [],
   astroGalleryTargets = [],
   previewRoutes = DEFAULT_PREVIEW_ROUTES,
-  safeSourceReplacementMode,
   previewTtlMs = PREVIEW_TTL_MS,
 } = {}) {
   if (process.env.NODE_ENV === 'production') {
@@ -278,8 +277,6 @@ export function createEditorServer({
   }
   const siteOrigin = `http://127.0.0.1:${sitePort}`
   const safeBasePath = normalizeAstroBasePath(basePath)
-  if (safeSourceReplacementMode === false) throw new TypeError('safeSourceReplacementMode:false is no longer supported; existing-source replacement is fail-closed.')
-  if (safeSourceReplacementMode !== undefined && safeSourceReplacementMode !== true) throw new TypeError('safeSourceReplacementMode must be omitted or true.')
   // Existing-source replacement is intentionally unavailable. Exclusive creation
   // remains available through createSource for genuinely new collection entries.
   const commitSource = async () => { const error = new Error('Existing-source replacement is blocked by policy; no changes were written. Export the proposal for manual application.'); error.code = 'SOURCE_REPLACEMENT_DISABLED'; throw error }
@@ -1318,7 +1315,6 @@ export function createEditorServer({
 
       try {
         const payload = await readJson(request)
-        if (request.url === '/api/commit' && payload.safeSourceReplacementMode === false) return json(response, 422, { code: 'INVALID_REQUEST', error: 'safeSourceReplacementMode:false is not supported.' })
         const isPreview = request.url === '/api/preview'
         if (isPreview) {
           if (!validOperation(payload, ['galleryId', 'order', 'hash'])) {

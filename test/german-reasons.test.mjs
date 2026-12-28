@@ -121,7 +121,7 @@ test('the real file() loader and actual unsupported runtime fields surface trans
   assert.match(fileCollection.reason, /glob\(\) loader/)
   assert.match(germanReason(fileCollection.reason), /glob\(\)-Loader/)
 
-  const created = await mkdtemp(path.join(tmpdir(), 'avcms-german-reasons-'))
+  const created = await realpath(await mkdtemp(path.join(tmpdir(), 'avcms-german-reasons-')))
   const directory = await realpath(created)
   t.after(() => rm(created, { recursive: true, force: true }))
   const configPath = path.join(directory, 'src/content.config.mjs')

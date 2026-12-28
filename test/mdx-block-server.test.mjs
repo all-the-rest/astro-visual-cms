@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readdir, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'

@@ -18,7 +18,7 @@ const MAX_TOTAL_ENTRY_BYTES = 16 * 1024 * 1024
 const MAX_ENTRY_BYTES = 1024 * 1024
 const EDITABLE_FIELD_TYPES = new Set(['string', 'number', 'boolean', 'enum'])
 const EDITABLE_FIELD_NAME = /^[A-Za-z_$][A-Za-z0-9_$-]{0,63}$/
-const SUPPORTED_PATTERNS = new Set(['*.md', '*.mdx', '**/*.md', '**/*.mdx'])
+const SUPPORTED_PATTERNS = new Set(['*.md', '*.mdx', '**/*.md', '**/*.mdx', '**/[^_]*.{md,mdx}'])
 
 function sha256(source) {
   return createHash('sha256').update(source, 'utf8').digest('hex')
@@ -98,6 +98,10 @@ function matchesPatterns(id, patterns) {
     if (pattern === '*.mdx') return !id.includes('/') && id.endsWith('.mdx')
     if (pattern === '**/*.md') return id.endsWith('.md')
     if (pattern === '**/*.mdx') return id.endsWith('.mdx')
+    if (pattern === '**/[^_]*.{md,mdx}') {
+      const base = id.split('/').pop() || ''
+      return (base.endsWith('.md') || base.endsWith('.mdx')) && !base.startsWith('_')
+    }
     return false
   })
 }

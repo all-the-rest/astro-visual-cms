@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
@@ -9,7 +10,7 @@ import { createEditorServer } from '../src/editor/server.mjs'
 const TARGET = 'One configured fictional sentence.'
 
 test('read-only Markdown draft catalog and preview expose only exact text ranges and never write', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'markdown-visual-draft-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'markdown-visual-draft-')))
   const file = path.join(root, 'src', 'showcase.mdx')
   await mkdir(path.dirname(file), { recursive: true })
   const source = `---\ntitle: "Synthetic"\n---\nimport Card from './Card.astro'\n\n<Card prop={opaqueValue} />\n\nOther prose stays untouched.\n\n${TARGET}\n\n<Card slot="named">Nested text</Card>\n`
@@ -97,7 +98,7 @@ test('read-only Markdown draft catalog and preview expose only exact text ranges
 })
 
 test('Markdown draft target rejects symlinked paths at startup', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'markdown-visual-draft-link-'))
+  const root = realpathSync(await mkdtemp(path.join(tmpdir(), 'markdown-visual-draft-link-')))
   const real = path.join(root, 'real.mdx')
   const link = path.join(root, 'linked.mdx')
   await writeFile(real, `${TARGET}\n`)

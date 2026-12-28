@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -94,7 +95,7 @@ test('an explicitly disabled demo gallery reports FIXTURE_DISABLED from preview 
 })
 
 test('the trusted CLI accepts only an explicit null opt-out for the demo fixture', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'avcms-no-fixture-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'avcms-no-fixture-')))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const configPath = path.join(directory, 'config.json')
   await writeFile(configPath, JSON.stringify({ port: 0, fixturePath: null }))
@@ -229,7 +230,7 @@ test('standalone editor closes cleanly on SIGTERM', async () => {
 })
 
 test('preview and commit require the token, show the exact diff, and fail closed on existing-source replacement', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-server-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-server-')))
   const fixturePath = path.join(directory, 'fixture.mdx')
   const source = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = ["noise-fixture-01", "noise-fixture-03"];\n\n<Gallery sorted={FIRST} />\n`
   await writeFile(fixturePath, source, 'utf8')
@@ -344,7 +345,7 @@ test('preview and commit require the token, show the exact diff, and fail closed
 })
 
 test('replacement policy keeps preview/read available, preserves stale edits, and blocks current revisions before injected writer', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-safe-mode-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-safe-mode-')))
   const fixturePath = path.join(directory, 'fixture.mdx')
   const external = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = ["noise-fixture-03", "noise-fixture-01"];\n\n<Gallery sorted={FIRST} />\n`
   const source = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = ["noise-fixture-01", "noise-fixture-03"];\n\n<Gallery sorted={FIRST} />\n`
@@ -380,7 +381,7 @@ test('replacement policy keeps preview/read available, preserves stale edits, an
 })
 
 test('a restarted editor rotates its token and rejects the previous session token', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-restart-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-restart-')))
   const fixturePath = path.join(directory, 'fixture.mdx')
   const source = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = ["noise-fixture-01", "noise-fixture-03"];\n\n<Gallery sorted={FIRST} />\n`
   await writeFile(fixturePath, source, 'utf8')
@@ -423,7 +424,7 @@ test('a restarted editor rotates its token and rejects the previous session toke
 })
 
 test('a source change after preview returns 409 and preserves the external edit', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-stale-preview-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-stale-preview-')))
   const fixturePath = path.join(directory, 'fixture.mdx')
   const source = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = ["noise-fixture-01", "noise-fixture-03"];\n\n<Gallery sorted={FIRST} />\n`
   await writeFile(fixturePath, source, 'utf8')
@@ -463,7 +464,7 @@ test('a source change after preview returns 409 and preserves the external edit'
 })
 
 test('unsupported synthetic MDX fails before the atomic writer can be called', async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-unsupported-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-unsupported-')))
   const fixturePath = path.join(directory, 'fixture.mdx')
   const source = `import Gallery from '../components/Gallery.astro';\n\nexport const FIRST = [getImage()];\n\n<Gallery sorted={FIRST} />\n`
   await writeFile(fixturePath, source, 'utf8')

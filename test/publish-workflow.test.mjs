@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { realpathSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -55,7 +56,7 @@ function assertGateAvoidsCheckedOutTooling(gate) {
  * the tag points at the default-branch tip or at an unmerged feature commit.
  */
 async function makeRepository(tagOn = 'main') {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'publish-gate-'))
+  const directory = realpathSync(await mkdtemp(path.join(os.tmpdir(), 'publish-gate-')))
   const origin = path.join(directory, 'origin.git')
   const seed = path.join(directory, 'seed')
   const checkout = path.join(directory, 'checkout')

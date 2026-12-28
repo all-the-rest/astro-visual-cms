@@ -21,7 +21,7 @@ export const collections = {
 const entrySource = `---\ntitle: "Old title" # keep this comment\npublished: false\ncategory: note\ntags: [one, two]\n---\n\nSynthetic body.\n`
 
 async function makeProject(t) {
-  const projectRoot = await mkdtemp(path.join(tmpdir(), 'astro-collection-server-'))
+  const projectRoot = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-collection-server-')))
   const configPath = path.join(projectRoot, 'src/content.config.mjs')
   const entryPath = path.join(projectRoot, 'src/content/posts/nested/one.md')
   await mkdir(path.dirname(configPath), { recursive: true })
@@ -440,10 +440,6 @@ test('default replacement policy blocks collection-field and schema commits with
   assert.equal(await readFile(project.configPath, 'utf8'), originalConfig)
 })
 
-test('legacy safeSourceReplacementMode false is rejected instead of enabling the unsafe writer', () => {
-  assert.throws(() => createEditorServer({ safeSourceReplacementMode: false }), /no longer supported/)
-})
-
 test('default replacement policy permits only exclusive new entry creation and preserves a colliding path', async (t) => {
   const project = await makeProject(t)
   let replacements = 0
@@ -506,7 +502,7 @@ test('config changes after preview are rejected before writing the entry', async
 
 test('symlinked collection bases and symlinked config files are read-only and never expose targets', async (t) => {
   const project = await makeProject(t)
-  const outside = await mkdtemp(path.join(tmpdir(), 'astro-collection-outside-'))
+  const outside = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-collection-outside-')))
   t.after(() => rm(outside, { recursive: true, force: true }))
   await mkdir(path.join(project.projectRoot, 'src/content'), { recursive: true })
   await rm(path.join(project.projectRoot, 'src/content/posts'), { recursive: true, force: true })

@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
 import { spawn } from 'node:child_process'
@@ -210,7 +211,7 @@ async function waitFor(url, child, getLogs) {
 }
 
 test('isolated synthetic Astro app serves real routes under its configured base path', { timeout: 70_000 }, async (t) => {
-  const directory = await mkdtemp(path.join(tmpdir(), 'astro-editor-base-path-'))
+  const directory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-base-path-')))
   t.after(() => rm(directory, { recursive: true, force: true }))
   await symlink(path.join(ROOT, 'node_modules'), path.join(directory, 'node_modules'), 'dir')
   await writeFile(path.join(directory, 'package.json'), '{"type":"module"}\n')

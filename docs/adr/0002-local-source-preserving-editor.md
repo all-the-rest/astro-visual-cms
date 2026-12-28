@@ -8,7 +8,7 @@
 > **Policy update (2026-11-09):** This ADR records the prototype's historical
 > writer experiments. Current server endpoints do not replace existing source
 > files: confirmation produces a path-free, revision-bound manual proposal.
-> `safeSourceReplacementMode: false` is rejected. Exclusive creation of a new
+> The removed `safeSourceReplacementMode` option is no longer accepted. Exclusive creation of a new
 > collection entry remains the only editor source-write operation. See
 > [`editor-package.md`](../editor-package.md#source-replacement-policy) for the
 > current contract.

@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import * as fs from 'node:fs/promises'
 import { createHash } from 'node:crypto'
@@ -12,7 +13,7 @@ function hash(source) {
 }
 
 async function makeFixture(t, source) {
-  const directory = await fs.mkdtemp(path.join(tmpdir(), 'astro-editor-source-write-'))
+  const directory = await fs.realpath(await fs.mkdtemp(path.join(tmpdir(), 'astro-editor-source-write-')))
   const filePath = path.join(directory, 'fixture.mdx')
   await fs.writeFile(filePath, source, 'utf8')
   t.after(() => fs.rm(directory, { recursive: true, force: true }))

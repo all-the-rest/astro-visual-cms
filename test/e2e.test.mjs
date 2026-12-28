@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -36,7 +37,7 @@ function renderedGalleries(html) {
 
 test('separate editor and Astro ports render multiple galleries and provide previews without replacing source', { timeout: 75_000 }, async () => {
   const original = await readFile(FIXTURE_PATH)
-  const configDirectory = await mkdtemp(path.join(tmpdir(), 'astro-editor-e2e-config-'))
+  const configDirectory = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-editor-e2e-config-')))
   const configPath = path.join(configDirectory, 'editor.json')
   await writeFile(configPath, JSON.stringify({
     port: EDITOR_PORT,
