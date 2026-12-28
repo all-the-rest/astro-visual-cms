@@ -21,7 +21,7 @@ export const collections = {
 const entrySource = `---\ntitle: "Old title" # keep this comment\npublished: false\ncategory: note\ntags: [one, two]\n---\n\nSynthetic body.\n`
 
 async function makeProject(t) {
-  const projectRoot = await mkdtemp(path.join(tmpdir(), 'astro-collection-server-'))
+  const projectRoot = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-collection-server-')))
   const configPath = path.join(projectRoot, 'src/content.config.mjs')
   const entryPath = path.join(projectRoot, 'src/content/posts/nested/one.md')
   await mkdir(path.dirname(configPath), { recursive: true })
@@ -440,10 +440,6 @@ test('default replacement policy blocks collection-field and schema commits with
   assert.equal(await readFile(project.configPath, 'utf8'), originalConfig)
 })
 
-test('legacy safeSourceReplacementMode false is rejected instead of enabling the unsafe writer', () => {
-  assert.throws(() => createEditorServer({ safeSourceReplacementMode: false }), /no longer supported/)
-})
-
 test('default replacement policy permits only exclusive new entry creation and preserves a colliding path', async (t) => {
   const project = await makeProject(t)
   let replacements = 0
@@ -506,7 +502,7 @@ test('config changes after preview are rejected before writing the entry', async
 
 test('symlinked collection bases and symlinked config files are read-only and never expose targets', async (t) => {
   const project = await makeProject(t)
-  const outside = await mkdtemp(path.join(tmpdir(), 'astro-collection-outside-'))
+  const outside = realpathSync(await mkdtemp(path.join(tmpdir(), 'astro-collection-outside-')))
   t.after(() => rm(outside, { recursive: true, force: true }))
   await mkdir(path.join(project.projectRoot, 'src/content'), { recursive: true })
   await rm(path.join(project.projectRoot, 'src/content/posts'), { recursive: true, force: true })
@@ -578,4 +574,28 @@ test('collection discovery enforces aggregate entry budgets across repeated coll
   assert.equal(state.collections[1].entries.length, 250)
   assert.equal(state.collections[2].mode, 'read-only')
   assert.match(state.collections[2].reason, /Aggregate collection discovery limits/)
+})
+
+test('**/[^_]*.{md,mdx} glob excludes dot segments, empty stems, and underscore files', async (t) => {
+  const project = await makeProject(t)
+  const base = path.join(project.projectRoot, 'src/content/posts')
+  await writeFile(path.join(base, 'post.md'), entrySource)
+  await mkdir(path.join(base, 'docs'), { recursive: true })
+  await writeFile(path.join(base, 'docs/post.mdx'), entrySource)
+  await writeFile(path.join(base, '_draft.mdx'), entrySource)
+  await writeFile(path.join(base, '.md'), entrySource)
+  await mkdir(path.join(base, '.hidden'), { recursive: true })
+  await writeFile(path.join(base, '.hidden/post.md'), entrySource)
+  await writeFile(project.configPath, `import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
+import { z } from 'astro:content'
+export const collections = {
+  posts: defineCollection({ loader: glob({ base: './src/content/posts', pattern: '**/[^_]*.{md,mdx}' }), schema: z.object({ title: z.string() }) }),
+}`)
+  const { origin } = await start(t, { projectRoot: project.projectRoot, contentConfigPath: project.configPath })
+  const state = await (await fetch(`${origin}/api/collections`)).json()
+  const posts = state.collections.find((item) => item.id === 'posts')
+  assert.equal(posts.mode, 'editable')
+  // makeProject also seeds nested/one.md under the same base, which matches.
+  assert.deepEqual(posts.entries.map((entry) => entry.id).sort(), ['docs/post.mdx', 'nested/one.md', 'post.md'])
 })

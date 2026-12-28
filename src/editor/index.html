@@ -259,7 +259,7 @@
         'This field name or type is outside the editable scalar subset.': 'Dieser Feldname oder Feldtyp liegt außerhalb der bearbeitbaren skalaren Teilmenge.',
         'Collection name is outside the supported static identifier subset.': 'Der Sammlungsname liegt außerhalb der unterstützten statischen Bezeichner-Teilmenge.',
         'Collection syntax is outside the supported static subset.': 'Die Sammlungssyntax liegt außerhalb der unterstützten statischen Teilmenge.',
-        'Only literal *.md, *.mdx, **/*.md, and **/*.mdx entry patterns are supported.': 'Unterstützt werden nur die festen Dateimuster *.md, *.mdx, **/*.md und **/*.mdx.',
+        'Only literal *.md, *.mdx, **/*.md, **/*.mdx, and **/[^_]*.{md,mdx} entry patterns are supported.': 'Unterstützt werden nur die festen Dateimuster *.md, *.mdx, **/*.md, **/*.mdx und **/[^_]*.{md,mdx}.',
         'Collection has no editable schema fields.': 'Die Sammlung hat keine bearbeitbaren Schemafelder.',
         'Collection has no editable scalar schema fields.': 'Die Sammlung hat keine bearbeitbaren skalaren Schemafelder.',
         'An entry exceeds the safe source-size limit; collection is read-only.': 'Ein Eintrag überschreitet die sichere Quellgrößengrenze; die Sammlung ist schreibgeschützt.',
@@ -467,6 +467,7 @@
        const mdxBlockDrafts = new Map();
        let pendingMdxBlockPreview = null;
        let selectedMdxBlockId = '';
+       let draggedMdxBlockId = null;
        let mdxBlockFailure = '';
        const mdxBlockPreviewRequests = new Map();
        // In-flight orphan-overlay reclaim. It owns the preview iframe until the
@@ -1011,6 +1012,42 @@
          blocks.forEach((block, index) => {
            const row = document.createElement('li');
            row.className = 'list-row flex flex-wrap items-center gap-2';
+           row.draggable = !unavailable && !stale && !mdxBlocksBusy() && blocks.length > 1;
+           row.dataset.blockId = block.id;
+           if (row.draggable) {
+             row.addEventListener('dragstart', (event) => {
+               if (saving || unavailable || stale || mdxBlocksBusy()) { event.preventDefault(); return; }
+               draggedMdxBlockId = block.id;
+               row.classList.add('opacity-50');
+               if (event.dataTransfer) { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', block.id); }
+             });
+             row.addEventListener('dragover', (event) => {
+               if (saving || unavailable || stale || mdxBlocksBusy() || !draggedMdxBlockId || draggedMdxBlockId === block.id) return;
+               event.preventDefault();
+               if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+               row.classList.add('bg-base-200');
+             });
+             row.addEventListener('dragleave', () => row.classList.remove('bg-base-200'));
+             row.addEventListener('drop', async (event) => {
+               event.preventDefault();
+               row.classList.remove('bg-base-200');
+               const target = currentMdxBlockTarget();
+               const currentBlocks = currentMdxBlockList(target);
+               const from = currentBlocks.findIndex((item) => item.id === draggedMdxBlockId);
+               const to = currentBlocks.findIndex((item) => item.id === block.id);
+               const draggedId = draggedMdxBlockId;
+               draggedMdxBlockId = null;
+               if (!target || from < 0 || to < 0 || from === to || saving || unavailable || stale || mdxBlocksBusy()) return;
+               const steps = Math.abs(from - to);
+               const delta = from < to ? 1 : -1;
+               const operations = Array.from({ length: steps }, () => ({ action: 'move', blockId: draggedId, delta }));
+               await prepareMdxBlockOperations(target, operations);
+             });
+             row.addEventListener('dragend', () => {
+               draggedMdxBlockId = null;
+               row.classList.remove('opacity-50', 'bg-base-200');
+             });
+           }
            const description = document.createElement('div');
            description.className = 'list-col-grow min-w-0';
            const title = document.createElement('p');

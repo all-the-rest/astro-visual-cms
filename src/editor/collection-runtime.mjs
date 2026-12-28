@@ -18,7 +18,7 @@ const MAX_TOTAL_ENTRY_BYTES = 16 * 1024 * 1024
 const MAX_ENTRY_BYTES = 1024 * 1024
 const EDITABLE_FIELD_TYPES = new Set(['string', 'number', 'boolean', 'enum'])
 const EDITABLE_FIELD_NAME = /^[A-Za-z_$][A-Za-z0-9_$-]{0,63}$/
-const SUPPORTED_PATTERNS = new Set(['*.md', '*.mdx', '**/*.md', '**/*.mdx'])
+const SUPPORTED_PATTERNS = new Set(['*.md', '*.mdx', '**/*.md', '**/*.mdx', '**/[^_]*.{md,mdx}'])
 
 function sha256(source) {
   return createHash('sha256').update(source, 'utf8').digest('hex')
@@ -98,6 +98,13 @@ function matchesPatterns(id, patterns) {
     if (pattern === '*.mdx') return !id.includes('/') && id.endsWith('.mdx')
     if (pattern === '**/*.md') return id.endsWith('.md')
     if (pattern === '**/*.mdx') return id.endsWith('.mdx')
+    if (pattern === '**/[^_]*.{md,mdx}') {
+      const segments = id.split('/')
+      if (segments.some((segment) => segment.startsWith('.'))) return false
+      const base = segments.pop() || ''
+      const stem = base.endsWith('.mdx') ? base.slice(0, -4) : base.endsWith('.md') ? base.slice(0, -3) : ''
+      return stem.length > 0 && !stem.startsWith('_')
+    }
     return false
   })
 }
@@ -233,7 +240,7 @@ export function createCollectionRuntime({ projectRoot, contentConfigPath }) {
         }
         if (!patternSupported(collection.patterns)) {
           result.supported = false
-          result.reason = 'Only literal *.md, *.mdx, **/*.md, and **/*.mdx entry patterns are supported.'
+          result.reason = 'Only literal *.md, *.mdx, **/*.md, **/*.mdx, and **/[^_]*.{md,mdx} entry patterns are supported.'
           return result
         }
         try {

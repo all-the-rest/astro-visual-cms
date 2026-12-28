@@ -56,7 +56,7 @@ const blockTypes = [{
 }]
 
 async function createSite(t, { source, sentinel = null, targetFile = 'src/pages/blocks.md', previewPath = '/blocks/', extraFiles = [], configImports = '', configExtras = '' }) {
-  const created = await mkdtemp(path.join(tmpdir(), 'astro-virtual-md-preview-'))
+  const created = await realpath(await mkdtemp(path.join(tmpdir(), 'astro-virtual-md-preview-')))
   t.after(() => rm(created, { recursive: true, force: true }))
   // Astro compares module ids with the configured root; use the canonical path
   // so `/var` vs `/private/var` does not split the project into two roots.
@@ -189,7 +189,7 @@ test('a .md block preview is rendered by the real Astro dev route without a sour
 })
 
 test('plain Markdown expressions, JSX, ESM and code fences are never executed or converted', { timeout: 90_000 }, async (t) => {
-  const sentinel = path.join(await mkdtemp(path.join(tmpdir(), 'avcms-sentinel-')), 'executed.txt')
+  const sentinel = path.join(await realpath(await mkdtemp(path.join(tmpdir(), 'avcms-sentinel-'))), 'executed.txt')
   t.after(() => rm(path.dirname(sentinel), { recursive: true, force: true }))
   const write = JSON.stringify(sentinel)
   const source = [
