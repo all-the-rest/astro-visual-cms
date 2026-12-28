@@ -164,7 +164,7 @@ endpoints, including injected writers. Exclusive creation of a new collection
 entry remains permitted and cannot replace an existing path. Request bodies
 cannot change this trusted server policy.
 
-There is no configuration or request-body opt-out. There is no configuration or request-body opt-out. The removed
+There is no configuration or request-body opt-out. The removed
 `safeSourceReplacementMode` option is no longer accepted. The low-level hash-check-plus-
 rename helper remains unused by server replacements; a deterministic writer
 test documents its race window, where an edit after the final hash read can be

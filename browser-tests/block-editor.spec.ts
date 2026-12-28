@@ -71,6 +71,45 @@ test('MDX block editor adds, edits, reorders, removes, renders, and exports a pa
   expect(blockRequests.filter((url) => url.endsWith('/commit'))).toHaveLength(1)
 })
 
+test('dragging a block onto another reorders the preview without writing the source', async ({ page }) => {
+  const file = resolve('src/pages/block-editor-fixture.mdx')
+  const original = await readFile(file)
+  await page.goto('/?route=block-fixture')
+  await expect(page.locator('#preview')).toHaveAttribute('data-bridge-ready', 'true')
+  const frame = page.frameLocator('#preview')
+  const cards = frame.locator('article[data-block-kind="sample-card"]')
+  await expect(cards).toHaveCount(2)
+  await expect.poll(async () => cards.evaluateAll((items) => items.map((item) => item.id))).toEqual([
+    'sample-block-one', 'sample-block-two',
+  ])
+
+  const sourceRow = page.locator('#mdx-block-list li[data-block-id="sample-block-one"]')
+  const targetRow = page.locator('#mdx-block-list li[data-block-id="sample-block-two"]')
+  await expect(sourceRow).toHaveAttribute('draggable', 'true')
+  await expect(targetRow).toHaveAttribute('draggable', 'true')
+
+  // Dispatch the real dragstart/dragover/drop/dragend sequence with one shared
+  // DataTransfer through the editor's own handlers; native HTML5 drag between
+  // elements is not reliably drivable from Playwright.
+  await page.evaluate(() => {
+    const source = document.querySelector('#mdx-block-list li[data-block-id="sample-block-one"]')
+    const target = document.querySelector('#mdx-block-list li[data-block-id="sample-block-two"]')
+    if (!(source instanceof HTMLElement) || !(target instanceof HTMLElement)) throw new Error('block rows missing')
+    const dataTransfer = new DataTransfer()
+    const eventInit = { bubbles: true, cancelable: true, dataTransfer }
+    source.dispatchEvent(new DragEvent('dragstart', eventInit))
+    target.dispatchEvent(new DragEvent('dragover', eventInit))
+    target.dispatchEvent(new DragEvent('drop', eventInit))
+    source.dispatchEvent(new DragEvent('dragend', eventInit))
+  })
+
+  await expect.poll(async () => cards.evaluateAll((items) => items.map((item) => item.id))).toEqual([
+    'sample-block-two', 'sample-block-one',
+  ])
+  await expect(page.locator('#mdx-block-confirmation')).toBeVisible()
+  expect(await readFile(file)).toEqual(original)
+})
+
 test('MDX block form keeps input focus, value, and caret through the two-second poll', async ({ page }) => {
   await page.goto('/?route=block-fixture')
   await expect(page.locator('#mdx-blocks-panel')).toBeVisible()

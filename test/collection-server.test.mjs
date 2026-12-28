@@ -575,3 +575,27 @@ test('collection discovery enforces aggregate entry budgets across repeated coll
   assert.equal(state.collections[2].mode, 'read-only')
   assert.match(state.collections[2].reason, /Aggregate collection discovery limits/)
 })
+
+test('**/[^_]*.{md,mdx} glob excludes dot segments, empty stems, and underscore files', async (t) => {
+  const project = await makeProject(t)
+  const base = path.join(project.projectRoot, 'src/content/posts')
+  await writeFile(path.join(base, 'post.md'), entrySource)
+  await mkdir(path.join(base, 'docs'), { recursive: true })
+  await writeFile(path.join(base, 'docs/post.mdx'), entrySource)
+  await writeFile(path.join(base, '_draft.mdx'), entrySource)
+  await writeFile(path.join(base, '.md'), entrySource)
+  await mkdir(path.join(base, '.hidden'), { recursive: true })
+  await writeFile(path.join(base, '.hidden/post.md'), entrySource)
+  await writeFile(project.configPath, `import { defineCollection } from 'astro:content'
+import { glob } from 'astro/loaders'
+import { z } from 'astro:content'
+export const collections = {
+  posts: defineCollection({ loader: glob({ base: './src/content/posts', pattern: '**/[^_]*.{md,mdx}' }), schema: z.object({ title: z.string() }) }),
+}`)
+  const { origin } = await start(t, { projectRoot: project.projectRoot, contentConfigPath: project.configPath })
+  const state = await (await fetch(`${origin}/api/collections`)).json()
+  const posts = state.collections.find((item) => item.id === 'posts')
+  assert.equal(posts.mode, 'editable')
+  // makeProject also seeds nested/one.md under the same base, which matches.
+  assert.deepEqual(posts.entries.map((entry) => entry.id).sort(), ['docs/post.mdx', 'nested/one.md', 'post.md'])
+})

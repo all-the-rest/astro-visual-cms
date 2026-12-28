@@ -22,7 +22,10 @@ export default defineConfig({
   ],
   webServer: {
     command: 'pnpm dev',
-    url: 'http://127.0.0.1:15322',
+    // Wait for the Astro fixture, not the editor root: the lightweight editor
+    // server answers long before Astro is listening, and the preview iframe
+    // would otherwise stay data-bridge-ready=false on connection-refused.
+    url: 'http://127.0.0.1:15321/browser-synthetic/fixture/',
     env: {
       ASTRO_PORT: '15321',
       EDITOR_PORT: '15322',

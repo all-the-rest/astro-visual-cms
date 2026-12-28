@@ -99,8 +99,11 @@ function matchesPatterns(id, patterns) {
     if (pattern === '**/*.md') return id.endsWith('.md')
     if (pattern === '**/*.mdx') return id.endsWith('.mdx')
     if (pattern === '**/[^_]*.{md,mdx}') {
-      const base = id.split('/').pop() || ''
-      return (base.endsWith('.md') || base.endsWith('.mdx')) && !base.startsWith('_')
+      const segments = id.split('/')
+      if (segments.some((segment) => segment.startsWith('.'))) return false
+      const base = segments.pop() || ''
+      const stem = base.endsWith('.mdx') ? base.slice(0, -4) : base.endsWith('.md') ? base.slice(0, -3) : ''
+      return stem.length > 0 && !stem.startsWith('_')
     }
     return false
   })
@@ -237,7 +240,7 @@ export function createCollectionRuntime({ projectRoot, contentConfigPath }) {
         }
         if (!patternSupported(collection.patterns)) {
           result.supported = false
-          result.reason = 'Only literal *.md, *.mdx, **/*.md, and **/*.mdx entry patterns are supported.'
+          result.reason = 'Only literal *.md, *.mdx, **/*.md, **/*.mdx, and **/[^_]*.{md,mdx} entry patterns are supported.'
           return result
         }
         try {
